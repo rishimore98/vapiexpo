@@ -5,7 +5,7 @@ if (basename($_SERVER['PHP_SELF']) === basename(__FILE__)) {
     exit('Forbidden');
 }
 
-define('APP_ENV', 'development'); // Change to 'production' on live server
+define('APP_ENV', 'production'); // Change to 'production' on live server
 define('APP_TIMEZONE', 'Asia/Kolkata');
 date_default_timezone_set(APP_TIMEZONE);
 

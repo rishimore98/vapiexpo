@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light" />
+  <title>Property Expo Vapi 2026</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="theme-expo min-h-screen bg-[#F8BD00] text-black flex flex-col justify-center py-6 sm:py-10 px-4 sm:px-6 selection:bg-black selection:text-[#F8BD00]" style="-webkit-print-color-adjust: exact; print-color-adjust: exact;">
+
+  <!-- Browser Dark Mode Warning Banner -->
+  <div id="dark-warning" class="hidden max-w-lg lg:max-w-5xl w-full mx-auto mb-3 bg-white border-2 border-black rounded-2xl px-4 py-3 text-black text-xs sm:text-sm font-bold flex items-center justify-between gap-3 shadow-md">
+    <span>Browser Dark Mode is active and may dim card colors. Turn off <strong>Dark mode</strong> in your browser menu for best readability.</span>
+    <button type="button" onclick="document.getElementById('dark-warning').classList.add('hidden')" class="px-2.5 py-1 rounded-lg bg-black text-white text-xs font-bold shrink-0 cursor-pointer">OK</button>
+  </div>
+
+  <!-- ISSUED PASS VIEW -->
+  <div id="issued-view" class="hidden max-w-sm lg:max-w-3xl w-full mx-auto space-y-4">
+    <div class="bg-white border border-black/15 rounded-2xl p-3.5 flex items-center gap-3 text-black shadow-md">
+      <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 shrink-0"></i>
+      <p class="text-xs sm:text-sm font-bold">Pass generated! Download or show this QR code at the entry gate.</p>
+    </div>
+
+    <div id="pass-card" class="w-full bg-[#F8BD00] p-3.5 sm:p-5 flex flex-col justify-between rounded-[26px] shadow-2xl border-2 border-white text-black space-y-3.5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+        <div class="lg:col-span-6 flex flex-col justify-between space-y-3.5">
+          <div class="bg-white rounded-[22px] px-3 py-2.5 flex flex-col justify-between text-black overflow-hidden">
+            <div class="grid grid-cols-2 gap-2 items-center h-24">
+              <div class="h-full flex items-center justify-center overflow-hidden">
+                <img src="expoNewLogo.png" alt="Property Expo Vapi 2026" class="max-h-full max-w-full object-contain" />
+              </div>
+              <div class="h-full flex items-center justify-center overflow-hidden">
+                <img src="mahanagar.png" alt="Mahanagarno Mahotsav" class="w-24 h-24 sm:w-28 sm:h-28 object-cover object-top rounded-full" />
+              </div>
+            </div>
+            <div class="grid grid-cols-12 gap-2 items-center pt-1.5 h-12">
+              <div class="col-span-7 h-full flex items-center justify-center overflow-hidden">
+                <img src="credaiLogo.png" alt="CREDAI Vapi" class="max-h-full max-w-full object-contain" />
+              </div>
+              <div class="col-span-5 h-full flex items-center justify-center overflow-hidden">
+                <img src="youthwingLogo.png" alt="CREDAI Youth Wing" class="max-h-full max-w-full object-contain" />
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-[22px] px-3.5 py-2.5 flex items-center justify-center h-24 lg:h-28 overflow-hidden">
+            <img src="datesLocation.png" alt="25 26 27 Dec 2026 - PTC College Ground, Vapi" class="max-h-full max-w-full object-contain" />
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 bg-white rounded-[22px] flex flex-col items-center justify-center text-center px-4 py-4 space-y-2.5 shadow-sm">
+          <p id="pass-category" class="text-sm sm:text-base font-black uppercase tracking-wider text-black">VISITOR</p>
+          <div class="p-2.5 bg-white rounded-2xl border-2 border-[#F8BD00]">
+            <div id="qr-container" class="w-[156px] h-[156px] flex items-center justify-center"></div>
+          </div>
+          <div id="pass-code" class="px-3.5 py-1 rounded-full bg-[#F8BD00] text-black font-mono text-xs font-black tracking-[0.14em]"></div>
+          <div class="pt-0.5">
+            <h2 id="pass-name" class="text-xl sm:text-2xl font-black uppercase tracking-tight text-black leading-tight break-words"></h2>
+            <p id="pass-company" class="text-xs sm:text-sm font-extrabold uppercase tracking-wide text-black mt-0.5 break-words"></p>
+            <p id="pass-designation" class="text-[11px] font-bold uppercase tracking-wider text-neutral-700 mt-0.5"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex flex-col sm:flex-row gap-3 max-w-md mx-auto w-full">
+      <button type="button" id="btn-download-pass" class="flex-1 bg-white hover:bg-neutral-100 active:scale-[0.99] text-black font-black py-3.5 px-5 rounded-2xl flex items-center justify-center gap-2 shadow-lg border border-black/15 transition cursor-pointer">
+        <i data-lucide="download" class="w-5 h-5"></i> Download QR Pass
+      </button>
+      <button type="button" id="btn-new-pass" class="px-6 py-3.5 bg-black hover:bg-neutral-900 text-white font-bold rounded-2xl shadow-lg transition cursor-pointer">
+        New Pass
+      </button>
+    </div>
+  </div>
+
+  <!-- REGISTRATION FORM VIEW -->
+  <div id="form-view" class="max-w-lg lg:max-w-5xl w-full mx-auto">
+    <div class="bg-[#F8BD00] p-3.5 sm:p-5 rounded-[28px] shadow-2xl border-2 border-white">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-stretch">
+        <div class="lg:col-span-5 flex flex-col justify-between space-y-3.5">
+          <div class="bg-white rounded-[22px] px-3 py-2.5 flex flex-col justify-between text-black overflow-hidden">
+            <div class="grid grid-cols-2 gap-2 items-center h-24">
+              <div class="h-full flex items-center justify-center overflow-hidden">
+                <img src="expoNewLogo.png" alt="Property Expo Vapi 2026" class="max-h-full max-w-full object-contain" />
+              </div>
+              <div class="h-full flex items-center justify-center overflow-hidden">
+                <img src="mahanagar.png" alt="Mahanagarno Mahotsav" class="w-24 h-24 sm:w-28 sm:h-28 object-cover object-top rounded-full" />
+              </div>
+            </div>
+            <div class="grid grid-cols-12 gap-2 items-center pt-1.5 h-12">
+              <div class="col-span-7 h-full flex items-center justify-center overflow-hidden">
+                <img src="credaiLogo.png" alt="CREDAI Vapi" class="max-h-full max-w-full object-contain" />
+              </div>
+              <div class="col-span-5 h-full flex items-center justify-center overflow-hidden">
+                <img src="youthwingLogo.png" alt="CREDAI Youth Wing" class="max-h-full max-w-full object-contain" />
+              </div>
+            </div>
+          </div>
+
+          <div class="hidden lg:flex bg-white text-black rounded-[22px] p-5 flex-col justify-center space-y-2.5 shadow-sm">
+            <span class="inline-flex items-center gap-1.5 w-fit px-3 py-1 rounded-full bg-[#F8BD00] text-black text-[11px] font-black uppercase tracking-wider">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Fast Gate Entry
+            </span>
+            <h1 class="text-xl font-black tracking-tight text-black">Register for Your Event Pass</h1>
+            <p class="text-xs text-neutral-600 leading-relaxed">
+              Complete the registration form to receive an instant encrypted QR pass for entry verification at the venue.
+            </p>
+          </div>
+
+          <div class="bg-white rounded-[22px] px-3.5 py-2.5 flex items-center justify-center h-24 lg:h-28 overflow-hidden">
+            <img src="datesLocation.png" alt="25 26 27 Dec 2026 - PTC College Ground, Vapi" class="max-h-full max-w-full object-contain" />
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 bg-white text-black rounded-[22px] p-5 sm:p-7 shadow-md flex flex-col justify-center">
+          <div class="text-center lg:text-left mb-5 space-y-1">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F8BD00] text-black text-[11px] font-black tracking-wider uppercase">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>Visitor Pass Registration</span>
+            </div>
+            <p class="text-xs sm:text-sm text-neutral-600 font-medium pt-1">Fill your details below to generate your QR entry pass.</p>
+          </div>
+
+          <div id="server-error" class="hidden mb-4 p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2.5">
+            <i data-lucide="alert-circle" class="w-4 h-4 text-rose-600 shrink-0"></i>
+            <span id="server-error-text"></span>
+          </div>
+
+          <form id="reg-form" class="space-y-3.5" novalidate>
+            <div>
+              <div class="relative">
+                <i data-lucide="user" class="w-4 h-4 text-neutral-500 absolute left-4 top-3.5 pointer-events-none"></i>
+                <input id="reg-name" name="name" type="text" placeholder=" " class="peer w-full pl-11 pr-4 pt-5 pb-2 bg-white border border-neutral-300 focus:border-black rounded-2xl text-sm font-medium text-black placeholder-transparent outline-none transition" />
+                <label for="reg-name" class="absolute left-11 top-1.5 text-[10px] font-extrabold uppercase tracking-wider text-black transition-all peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-sm peer-placeholder-shown:font-normal peer-placeholder-shown:normal-case peer-placeholder-shown:tracking-normal peer-placeholder-shown:text-neutral-500 peer-focus:top-1.5 peer-focus:text-[10px] peer-focus:font-extrabold peer-focus:uppercase peer-focus:tracking-wider peer-focus:text-black pointer-events-none">Full Name *</label>
+              </div>
+              <p id="err-name" class="hidden text-xs text-rose-600 font-medium mt-1 pl-1"></p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <div class="relative">
+                  <i data-lucide="building-2" class="w-4 h-4 text-neutral-500 absolute left-4 top-3.5 pointer-events-none"></i>
+                  <input id="reg-company" name="company" type="text" placeholder=" " class="peer w-full pl-11 pr-4 pt-5 pb-2 bg-white border border-neutral-300 focus:border-black rounded-2xl text-sm font-medium text-black placeholder-transparent outline-none transition" />
+                  <label for="reg-company" class="absolute left-11 top-1.5 text-[10px] font-extrabold uppercase tracking-wider text-black transition-all peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-sm peer-placeholder-shown:font-normal peer-placeholder-shown:normal-case peer-placeholder-shown:tracking-normal peer-placeholder-shown:text-neutral-500 peer-focus:top-1.5 peer-focus:text-[10px] peer-focus:font-extrabold peer-focus:uppercase peer-focus:tracking-wider peer-focus:text-black pointer-events-none">Company *</label>
+                </div>
+                <p id="err-company" class="hidden text-xs text-rose-600 font-medium mt-1 pl-1"></p>
+              </div>
+
+              <div>
+                <div class="relative">
+                  <i data-lucide="briefcase" class="w-4 h-4 text-neutral-500 absolute left-4 top-3.5 pointer-events-none"></i>
+                  <input id="reg-designation" name="designation" type="text" placeholder=" " class="peer w-full pl-11 pr-4 pt-5 pb-2 bg-white border border-neutral-300 focus:border-black rounded-2xl text-sm font-medium text-black placeholder-transparent outline-none transition" />
+                  <label for="reg-designation" class="absolute left-11 top-1.5 text-[10px] font-extrabold uppercase tracking-wider text-black transition-all peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-sm peer-placeholder-shown:font-normal peer-placeholder-shown:normal-case peer-placeholder-shown:tracking-normal peer-placeholder-shown:text-neutral-500 peer-focus:top-1.5 peer-focus:text-[10px] peer-focus:font-extrabold peer-focus:uppercase peer-focus:tracking-wider peer-focus:text-black pointer-events-none">Designation *</label>
+                </div>
+                <p id="err-designation" class="hidden text-xs text-rose-600 font-medium mt-1 pl-1"></p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <div class="relative">
+                  <i data-lucide="tag" class="w-4 h-4 text-neutral-500 absolute left-4 top-3.5 pointer-events-none"></i>
+                  <select name="category" class="w-full pl-11 pr-4 py-3.5 bg-white border border-neutral-300 focus:border-black rounded-2xl text-sm font-medium text-black outline-none transition appearance-none">
+                    <option value="" selected disabled>Select Category *</option>
+                    <option value="Visitor">Visitor</option>
+                    <option value="Delegate">Delegate</option>
+                    <option value="Exhibitor">Exhibitor</option>
+                    <option value="VIP">VIP / Speaker</option>
+                  </select>
+                </div>
+                <p id="err-category" class="hidden text-xs text-rose-600 font-medium mt-1 pl-1"></p>
+              </div>
+
+              <div>
+                <div class="flex bg-white border border-neutral-300 focus-within:border-black rounded-2xl overflow-hidden transition">
+                  <span class="inline-flex items-center gap-1 pl-3.5 pr-2.5 border-r border-neutral-200 bg-neutral-50 text-black text-xs font-extrabold select-none">
+                    <i data-lucide="phone" class="w-3.5 h-3.5 text-neutral-500"></i> +91
+                  </span>
+                  <input name="mobile" type="tel" maxlength="10" placeholder="Mobile Number *" class="w-full px-3 py-3.5 bg-transparent text-sm font-medium text-black placeholder-neutral-400 outline-none" />
+                </div>
+                <p id="err-mobile" class="hidden text-xs text-rose-600 font-medium mt-1 pl-1"></p>
+              </div>
+            </div>
+
+            <div>
+              <div class="relative">
+                <i data-lucide="mail" class="w-4 h-4 text-neutral-500 absolute left-4 top-3.5 pointer-events-none"></i>
+                <input id="reg-email" name="email" type="email" placeholder=" " class="peer w-full pl-11 pr-4 pt-5 pb-2 bg-white border border-neutral-300 focus:border-black rounded-2xl text-sm font-medium text-black placeholder-transparent outline-none transition" />
+                <label for="reg-email" class="absolute left-11 top-1.5 text-[10px] font-extrabold uppercase tracking-wider text-black transition-all peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-sm peer-placeholder-shown:font-normal peer-placeholder-shown:normal-case peer-placeholder-shown:tracking-normal peer-placeholder-shown:text-neutral-500 peer-focus:top-1.5 peer-focus:text-[10px] peer-focus:font-extrabold peer-focus:uppercase peer-focus:tracking-wider peer-focus:text-black pointer-events-none">Email Address (Optional)</label>
+              </div>
+              <p id="err-email" class="hidden text-xs text-rose-600 font-medium mt-1 pl-1"></p>
+            </div>
+
+            <div>
+              <label class="flex items-start gap-3 p-3 rounded-2xl bg-neutral-50 border border-neutral-200 hover:border-neutral-300 cursor-pointer transition">
+                <input name="agreed" type="checkbox" class="mt-0.5 w-4 h-4 accent-[#F8BD00] rounded cursor-pointer" />
+                <span class="text-xs text-neutral-700 leading-relaxed">I agree that my details can be used to issue my event pass and verify entry at the venue.</span>
+              </label>
+              <p id="err-agreed" class="hidden text-xs text-rose-600 font-medium mt-1 pl-1"></p>
+            </div>
+
+            <button id="btn-submit" type="submit" class="w-full bg-[#F8BD00] hover:bg-amber-400 disabled:opacity-50 active:scale-[0.99] text-black font-black py-4 rounded-2xl text-sm tracking-wide shadow-md border border-black/10 transition cursor-pointer">
+              Generate Expo Pass
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    lucide.createIcons();
+
+    // Resolves API URL relative to current folder so both root (/) and subfolder (/vapi-expo-php/) work in AMPPS/XAMPP!
+    const BASE_DIR = window.location.pathname.replace(/\/(gate|admin|index\.html|gate\.html|admin\.html)?\/?$/, '');
+    const apiUrl = (path) => `${BASE_DIR}${path}`;
+
+    (function () {
+      const probe = document.createElement('div');
+      probe.style.backgroundColor = 'rgb(255, 255, 255)';
+      probe.style.position = 'fixed';
+      probe.style.left = '-9999px';
+      document.body.appendChild(probe);
+      const bg = getComputedStyle(probe).backgroundColor;
+      document.body.removeChild(probe);
+      if (bg && bg !== 'rgb(255, 255, 255)') {
+        document.getElementById('dark-warning').classList.remove('hidden');
+      }
+    })();
+
+    let currentPass = null;
+    const form = document.getElementById('reg-form');
+    const btnSubmit = document.getElementById('btn-submit');
+    const serverErrBox = document.getElementById('server-error');
+    const serverErrText = document.getElementById('server-error-text');
+
+    function showFieldErrors(errors) {
+      ['name', 'company', 'designation', 'category', 'mobile', 'email', 'agreed'].forEach((field) => {
+        const el = document.getElementById('err-' + field);
+        if (errors[field]) {
+          el.textContent = errors[field];
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      serverErrBox.classList.add('hidden');
+
+      const fd = new FormData(form);
+      const name = (fd.get('name') || '').trim();
+      const company = (fd.get('company') || '').trim();
+      const designation = (fd.get('designation') || '').trim();
+      const category = fd.get('category') || '';
+      const mobile = (fd.get('mobile') || '').trim();
+      const email = (fd.get('email') || '').trim();
+      const agreed = fd.get('agreed') === 'on';
+
+      const errors = {};
+      if (!/^[A-Za-z.\s]{3,60}$/.test(name)) errors.name = 'Enter a valid full name (3–60 letters only).';
+      if (company.length < 2) errors.company = 'Company name is required.';
+      if (designation.length < 2) errors.designation = 'Designation is required.';
+      if (!category) errors.category = 'Please select a visitor category.';
+      if (!/^(?:\+91[\-\s]?|0)?[6-9]\d{9}$/.test(mobile)) errors.mobile = 'Enter a valid 10-digit Indian mobile number.';
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Enter a valid email or leave blank.';
+      if (!agreed) errors.agreed = 'Please accept the consent checkbox to issue your pass.';
+
+      showFieldErrors(errors);
+      if (Object.keys(errors).length > 0) return;
+
+      btnSubmit.disabled = true;
+      btnSubmit.textContent = 'Encrypting & Generating Pass...';
+
+      try {
+        const res = await fetch(apiUrl('/api/public/register'), {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, company, designation, category, mobile, email: email || null, agreed }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Registration failed.');
+
+        currentPass = data;
+        document.getElementById('pass-category').textContent = data.category || 'VISITOR';
+        document.getElementById('pass-code').textContent = data.passCode;
+        document.getElementById('pass-name').textContent = data.name;
+        document.getElementById('pass-company').textContent = data.company;
+        document.getElementById('pass-designation').textContent = data.designation;
+
+        const qrEl = document.getElementById('qr-container');
+        qrEl.innerHTML = '';
+        new QRCode(qrEl, {
+          text: data.encryptedQr,
+          width: 156,
+          height: 156,
+          correctLevel: QRCode.CorrectLevel.H,
+        });
+
+        document.getElementById('form-view').classList.add('hidden');
+        document.getElementById('issued-view').classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (err) {
+        serverErrText.textContent = err.message;
+        serverErrBox.classList.remove('hidden');
+      } finally {
+        btnSubmit.disabled = false;
+        btnSubmit.textContent = 'Generate Expo Pass';
+      }
+    });
+
+    document.getElementById('btn-download-pass').addEventListener('click', async () => {
+      if (!currentPass) return;
+      try {
+        const dataUrl = await htmlToImage.toPng(document.getElementById('pass-card'), { pixelRatio: 3 });
+        const link = document.createElement('a');
+        link.download = `${currentPass.passCode}_${currentPass.name.replace(/\s+/g, '_')}.png`;
+        link.href = dataUrl;
+        link.click();
+      } catch {
+        alert('Could not create the image. Please take a screenshot of your pass instead.');
+      }
+    });
+
+    document.getElementById('btn-new-pass').addEventListener('click', () => {
+      currentPass = null;
+      form.reset();
+      showFieldErrors({});
+      document.getElementById('issued-view').classList.add('hidden');
+      document.getElementById('form-view').classList.remove('hidden');
+    });
+  </script>
+</body>
+</html>

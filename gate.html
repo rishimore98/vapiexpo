@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gate Scanner • Property Expo Vapi 2026</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="theme-portal min-h-screen bg-slate-100 text-slate-900">
+
+  <!-- 1. GATE LOGIN VIEW -->
+  <div id="gate-login-view" class="min-h-screen bg-[#0B1120] text-slate-900 flex flex-col justify-center px-4">
+    <div class="max-w-sm w-full mx-auto bg-white rounded-3xl p-7 shadow-2xl space-y-5">
+      <div class="text-center space-y-1">
+        <div class="w-11 h-11 bg-indigo-600 text-white rounded-2xl flex items-center justify-center mx-auto mb-2">
+          <i data-lucide="lock" class="w-5 h-5"></i>
+        </div>
+        <h1 class="text-lg font-extrabold text-slate-900">Gate Scanner Login</h1>
+        <p class="text-xs text-slate-500">Property Expo Vapi 2026 • Entry Desk</p>
+      </div>
+
+      <form id="gate-login-form" class="space-y-3.5">
+        <input id="gate-ident" type="text" required placeholder="Gate Staff Email or Mobile" class="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500" />
+        <input id="gate-pass" type="password" required placeholder="Password" class="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500" />
+        <p id="gate-login-err" class="hidden text-xs text-red-600 text-center font-medium"></p>
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-xl text-sm cursor-pointer">
+          Start Gate Duty
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. FULLSCREEN MOBILE CAMERA OVERLAY -->
+  <div id="mobile-cam-overlay" class="hidden fixed inset-0 z-40 bg-black overflow-hidden">
+    <div id="mobile-qr-reader" class="fixed inset-0 w-screen h-screen z-[1]"></div>
+
+    <div class="fixed top-0 left-0 right-0 z-50 p-4 bg-gradient-to-b from-black/85 to-transparent flex items-center justify-between text-white">
+      <div class="flex items-center gap-2">
+        <div class="bg-black/60 backdrop-blur-md px-3.5 py-2 rounded-xl border border-white/20">
+          <span class="text-[10px] uppercase text-slate-300 block">Registered</span>
+          <span id="mob-stat-reg" class="text-base font-extrabold leading-none">0</span>
+        </div>
+        <div class="bg-emerald-950/70 backdrop-blur-md px-3.5 py-2 rounded-xl border border-emerald-400/30">
+          <span class="text-[10px] uppercase text-emerald-200 block">Visited</span>
+          <span id="mob-stat-vis" class="text-base font-extrabold text-emerald-300 leading-none">0</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="flipCamera()" class="bg-white/90 text-slate-950 px-3.5 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-xl cursor-pointer">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i> Flip Camera
+        </button>
+        <button type="button" onclick="closeCamera()" class="bg-rose-600 text-white px-4 py-2.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-xl cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i> Close Camera
+        </button>
+      </div>
+    </div>
+
+    <div class="fixed inset-0 z-40 flex items-center justify-center pointer-events-none px-6">
+      <div id="mob-cam-starting" class="bg-black/80 text-white px-5 py-3 rounded-2xl text-sm font-semibold">Starting rear camera...</div>
+      <div id="mob-cam-frame" class="hidden w-64 h-64 border-2 border-white/75 rounded-3xl shadow-[0_0_0_9999px_rgba(0,0,0,0.35)] flex items-end justify-center pb-3">
+        <span class="text-[11px] font-semibold text-white bg-black/50 px-3 py-1 rounded-full">Align QR inside box</span>
+      </div>
+      <div id="mob-cam-err-box" class="hidden pointer-events-auto bg-slate-900 border border-slate-700 p-6 rounded-3xl text-center text-white max-w-sm space-y-3">
+        <i data-lucide="camera-off" class="w-10 h-10 text-amber-400 mx-auto"></i>
+        <p id="mob-cam-err-text" class="text-xs text-slate-200"></p>
+        <button type="button" onclick="closeCamera()" class="px-4 py-2 bg-slate-700 text-white text-xs font-bold rounded-xl cursor-pointer">Close Camera</button>
+      </div>
+    </div>
+
+    <div class="fixed bottom-0 left-0 right-0 z-50 p-4 pb-6 bg-gradient-to-t from-black/85 to-transparent">
+      <button type="button" onclick="closeCamera()" class="w-full py-3.5 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 bg-white text-slate-950 shadow-xl cursor-pointer">
+        <i data-lucide="keyboard" class="w-4 h-4"></i> Close Camera &amp; Enter Pass Code
+      </button>
+    </div>
+  </div>
+
+  <!-- 3. SCAN RESULT & 4x6 PRINTABLE BADGE MODAL -->
+  <div id="scan-result-modal" class="hidden fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-md overflow-y-auto flex flex-col items-center justify-between p-4 sm:p-6 text-white">
+    <div id="scan-banner" class="w-full max-w-md rounded-2xl px-4 py-3 flex items-center justify-between shadow-lg bg-emerald-600">
+      <div class="flex items-center gap-2.5">
+        <div>
+          <p id="scan-title" class="text-xs font-black uppercase tracking-wider"></p>
+          <p id="scan-subtitle" class="text-[11px] opacity-95"></p>
+        </div>
+      </div>
+      <span id="scan-ratio" class="text-[11px] font-bold bg-black/20 px-2.5 py-1 rounded-lg">In: 0/0</span>
+    </div>
+
+    <div class="my-4 flex flex-col items-center">
+      <div id="printable-expo-badge" class="hidden w-[310px] sm:w-[340px] aspect-[2/3] bg-[#F8BD00] p-3.5 flex flex-col justify-between rounded-2xl shadow-2xl select-none text-black mx-auto" style="-webkit-print-color-adjust: exact; print-color-adjust: exact;">
+        <div class="bg-white rounded-[22px] px-3.5 py-3 flex flex-col justify-between h-[42%] overflow-hidden">
+          <div class="grid grid-cols-2 gap-2 items-center h-[58%]">
+            <div class="h-full flex items-center justify-center overflow-hidden">
+              <img src="expoNewLogo.png" alt="Property Expo Vapi 2026" class="max-h-full max-w-full object-contain" />
+            </div>
+            <div class="h-full flex items-center justify-center overflow-hidden">
+              <img src="mahanagar.png" alt="Mahanagarno Mahotsav" class="w-28 h-28 sm:w-32 sm:h-32 object-cover object-top rounded-full" />
+            </div>
+          </div>
+          <div class="grid grid-cols-12 gap-2 items-center h-[38%] pt-1">
+            <div class="col-span-7 h-full flex items-center justify-center overflow-hidden">
+              <img src="credaiLogo.png" alt="CREDAI Vapi" class="max-h-full max-w-full object-contain" />
+            </div>
+            <div class="col-span-5 h-full flex items-center justify-center overflow-hidden">
+              <img src="youthwingLogo.png" alt="CREDAI Youth Wing" class="max-h-full max-w-full object-contain" />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex-1 flex flex-col items-center justify-center text-center px-2 py-2">
+          <p id="badge-category" class="text-base sm:text-lg font-bold uppercase tracking-wider text-black leading-tight">VISITOR</p>
+          <h2 id="badge-name" class="text-2xl sm:text-[28px] font-black uppercase tracking-tight text-black leading-tight mt-1 break-words line-clamp-2"></h2>
+          <p id="badge-company" class="text-sm sm:text-base font-extrabold uppercase tracking-wide text-black mt-1 break-words line-clamp-1"></p>
+        </div>
+
+        <div class="bg-white rounded-[22px] px-3.5 py-2.5 flex items-center justify-center h-[22%] overflow-hidden">
+          <img src="datesLocation.png" alt="25 26 27 Dec 2026 - PTC College Ground, Vapi" class="max-h-full max-w-full object-contain" />
+        </div>
+      </div>
+
+      <div id="invalid-pass-card" class="hidden bg-rose-600/20 border border-rose-500/40 rounded-3xl p-8 text-center max-w-sm space-y-2">
+        <i data-lucide="x-circle" class="w-16 h-16 text-rose-400 mx-auto"></i>
+        <h3 class="text-xl font-bold text-white">Pass Rejected</h3>
+        <p id="invalid-pass-msg" class="text-xs text-rose-200"></p>
+      </div>
+    </div>
+
+    <div class="w-full max-w-md flex gap-3">
+      <button id="btn-print-badge" type="button" onclick="window.print()" class="hidden flex-1 bg-[#F8BD00] hover:bg-amber-400 text-slate-950 font-black text-base py-4 rounded-2xl shadow-xl flex items-center justify-center gap-2 cursor-pointer">
+        <i data-lucide="printer" class="w-5 h-5"></i> Print Badge (4×6&quot;)
+      </button>
+      <button type="button" onclick="scanNext()" class="flex-1 bg-white hover:bg-slate-100 text-slate-950 font-extrabold text-base py-4 rounded-2xl shadow-xl flex items-center justify-center gap-2 cursor-pointer">
+        <i data-lucide="rotate-ccw" class="w-5 h-5"></i> Scan Next
+      </button>
+    </div>
+  </div>
+
+  <!-- 4. DESKTOP / MAIN GATE SCANNER VIEW -->
+  <div id="gate-main-view" class="hidden min-h-screen bg-slate-100 text-slate-900">
+    <header class="bg-white border-b border-slate-200">
+      <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
+            <i data-lucide="scan-line" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="text-sm font-extrabold text-slate-900">Property Expo Gate Desk</h1>
+            <p class="text-[11px] text-slate-500">Operator: <span id="gate-operator-name"></span></p>
+          </div>
+        </div>
+
+        <button type="button" id="btn-gate-logout" class="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Logout
+        </button>
+      </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 py-6 grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+      <div class="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="camera" class="w-4 h-4 text-indigo-600"></i> Webcam QR Scanner
+          </h2>
+          <button id="btn-toggle-cam" type="button" onclick="toggleCamera()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer">
+            Open Camera
+          </button>
+        </div>
+
+        <div id="desk-cam-active" class="hidden space-y-2">
+          <div class="relative rounded-2xl overflow-hidden bg-slate-950 aspect-video flex items-center justify-center border border-slate-200">
+            <div id="desktop-qr-reader" class="w-full h-full"></div>
+            <p id="desk-cam-starting" class="absolute text-white text-xs font-medium">Starting webcam...</p>
+            <div id="desk-cam-err" class="hidden absolute inset-0 bg-slate-900/95 p-4 flex flex-col items-center justify-center text-center text-white space-y-2">
+              <i data-lucide="camera-off" class="w-8 h-8 text-amber-400"></i>
+              <p id="desk-cam-err-text" class="text-xs text-slate-200"></p>
+              <button type="button" onclick="openCamera()" class="px-3 py-1.5 bg-indigo-600 text-xs font-bold rounded-lg cursor-pointer">Retry</button>
+            </div>
+          </div>
+          <p class="text-xs text-slate-500 text-center">Hold the QR pass 15–30 cm in front of your laptop webcam.</p>
+        </div>
+
+        <div id="desk-cam-idle" class="rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 aspect-video flex flex-col items-center justify-center text-center p-6 space-y-3">
+          <i data-lucide="camera" class="w-10 h-10 text-slate-400"></i>
+          <div>
+            <p class="text-sm font-semibold text-slate-700">Webcam is currently off</p>
+            <p class="text-xs text-slate-500 mt-0.5">Click &quot;Open Camera&quot; to scan visitor QR passes using your laptop webcam.</p>
+          </div>
+          <button type="button" onclick="openCamera()" class="bg-slate-900 hover:bg-slate-800 text-white px-5 py-2.5 rounded-xl text-xs font-bold cursor-pointer">
+            Open Camera
+          </button>
+        </div>
+      </div>
+
+      <div class="space-y-5">
+        <div class="grid grid-cols-2 gap-4">
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+            <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+              <span>Total Registered</span>
+              <i data-lucide="users" class="w-4 h-4 text-indigo-600"></i>
+            </div>
+            <p id="stat-total-reg" class="text-3xl font-extrabold text-slate-900 mt-1">0</p>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 shadow-xs">
+            <div class="flex items-center justify-between text-xs font-semibold text-emerald-700">
+              <span>Visited (In)</span>
+              <i data-lucide="user-check" class="w-4 h-4 text-emerald-600"></i>
+            </div>
+            <p id="stat-total-vis" class="text-3xl font-extrabold text-emerald-700 mt-1">0</p>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-4">
+          <div class="flex items-center gap-2 text-indigo-600">
+            <i data-lucide="keyboard" class="w-4 h-4"></i>
+            <span class="text-xs font-bold uppercase tracking-wider">USB Barcode Scanner or Pass ID</span>
+          </div>
+          <p class="text-xs text-slate-500">Plug in an external USB scanner or type the Pass ID printed below the visitor&apos;s QR code.</p>
+          <form id="manual-verify-form" class="space-y-3">
+            <input id="scanner-input" type="text" autofocus placeholder="Scan QR or enter VAPI-VIS-8F92..." class="w-full px-4 py-3.5 text-center text-base font-mono font-bold border border-slate-300 focus:border-indigo-600 rounded-2xl bg-slate-50 text-slate-900 outline-none" />
+            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold py-3.5 rounded-2xl cursor-pointer">
+              Verify Pass
+            </button>
+          </form>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    lucide.createIcons();
+
+    // Resolves API URL relative to current folder so both root (/) and subfolder (/vapi-expo-php/) work in AMPPS/XAMPP!
+    const BASE_DIR = window.location.pathname.replace(/\/(gate|admin|index\.html|gate\.html|admin\.html)?\/?$/, '');
+    const apiUrl = (path) => `${BASE_DIR}${path}`;
+
+    let staffUser = null;
+    let html5Qr = null;
+    let cameraOpen = false;
+    let isProcessing = false;
+    let stats = { totalRegistered: 0, totalVisited: 0 };
+    let availableCams = [];
+    let activeCamIndex = 0;
+    let mobileFacing = 'environment';
+
+    async function api(path, body = null) {
+      const res = await fetch(apiUrl(path), {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        ...(body !== null ? { body: JSON.stringify(body) } : {}),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = typeof data.detail === 'object' ? data.detail.message : (data.detail || 'Request failed');
+        const err = new Error(msg);
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    }
+
+    function showGatePortal(user) {
+      staffUser = user;
+      document.getElementById('gate-operator-name').textContent = user.name;
+      document.getElementById('gate-login-view').classList.add('hidden');
+      document.getElementById('gate-main-view').classList.remove('hidden');
+      fetchStats();
+      if (window.innerWidth < 768) {
+        openCamera();
+      } else {
+        document.getElementById('scanner-input').focus();
+      }
+    }
+
+    function dropSession() {
+      closeCamera();
+      staffUser = null;
+      document.getElementById('gate-main-view').classList.add('hidden');
+      document.getElementById('gate-login-view').classList.remove('hidden');
+    }
+
+    async function fetchStats() {
+      try {
+        stats = await api('/api/gate/stats');
+        document.getElementById('stat-total-reg').textContent = stats.totalRegistered;
+        document.getElementById('stat-total-vis').textContent = stats.totalVisited;
+        document.getElementById('mob-stat-reg').textContent = stats.totalRegistered;
+        document.getElementById('mob-stat-vis').textContent = stats.totalVisited;
+      } catch (e) {
+        if (e.status === 401) dropSession();
+      }
+    }
+
+    function pickDefaultCamIndex(devices, isMobile) {
+      if (!devices || devices.length === 0) return 0;
+      if (isMobile) {
+        const rearMatches = devices
+          .map((d, idx) => ({ d, idx }))
+          .filter(({ d }) => /back|rear|environment/i.test(d.label) && !/front|user|face|selfie/i.test(d.label));
+        if (rearMatches.length) return rearMatches[0].idx;
+
+        const nonFrontIdx = devices.findIndex(
+          (d) => !/front|user|face|selfie|virtual|obs|droidcam|iriun/i.test(d.label)
+        );
+        return nonFrontIdx !== -1 ? devices.length - 1 : devices.length - 1;
+      }
+      const deskIdx = devices.findIndex((d) => !/virtual|obs|droidcam|iriun/i.test(d.label));
+      return deskIdx !== -1 ? deskIdx : 0;
+    }
+
+    async function startQrStream(targetId, isMobile, forceSwitch = false) {
+      document.getElementById(targetId).innerHTML = '';
+
+      const onScanSuccess = (decoded) => {
+        if (isProcessing) return;
+        closeCamera();
+        handleVerify(decoded);
+      };
+
+      const scanConfig = {
+        fps: 20,
+        videoConstraints: { width: { ideal: 1280 }, height: { ideal: 720 } },
+      };
+
+      if (!window.isSecureContext) {
+        throw new Error('Camera requires HTTPS or localhost. Close camera to enter code.');
+      }
+
+      if (html5Qr && html5Qr.isScanning) {
+        await html5Qr.stop().catch(() => {});
+      }
+      html5Qr = new Html5Qrcode(targetId, { verbose: false });
+
+      if (isMobile && !forceSwitch && mobileFacing === 'environment') {
+        try {
+          await html5Qr.start({ facingMode: { exact: 'environment' } }, scanConfig, onScanSuccess, () => {});
+          const probeStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: 'environment' } }, audio: false });
+          probeStream.getTracks().forEach((t) => t.stop());
+          availableCams = await Html5Qrcode.getCameras().catch(() => []);
+          return;
+        } catch {
+          // Fall through to enumerated camera IDs
+        }
+      }
+
+      if (!availableCams.length) {
+        const tempStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: mobileFacing },
+          audio: false,
+        });
+        tempStream.getTracks().forEach((t) => t.stop());
+        availableCams = await Html5Qrcode.getCameras();
+        activeCamIndex = pickDefaultCamIndex(availableCams, isMobile);
+      }
+
+      if (!availableCams || availableCams.length === 0) {
+        throw new Error('No camera detected.');
+      }
+
+      const cam = availableCams[activeCamIndex % availableCams.length];
+      await html5Qr.start(cam.id, scanConfig, onScanSuccess, () => {});
+    }
+
+    async function openCamera() {
+      const isMobile = window.innerWidth < 768;
+      cameraOpen = true;
+      isProcessing = false;
+      mobileFacing = 'environment';
+
+      if (isMobile) {
+        document.getElementById('mobile-cam-overlay').classList.remove('hidden');
+        document.getElementById('mob-cam-starting').classList.remove('hidden');
+        document.getElementById('mob-cam-frame').classList.add('hidden');
+        document.getElementById('mob-cam-err-box').classList.add('hidden');
+      } else {
+        document.getElementById('desk-cam-idle').classList.add('hidden');
+        document.getElementById('desk-cam-active').classList.remove('hidden');
+        document.getElementById('desk-cam-starting').classList.remove('hidden');
+        document.getElementById('desk-cam-err').classList.add('hidden');
+        const btn = document.getElementById('btn-toggle-cam');
+        btn.textContent = 'Close Camera';
+        btn.className = 'bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer';
+      }
+
+      const targetId = isMobile ? 'mobile-qr-reader' : 'desktop-qr-reader';
+
+      try {
+        await startQrStream(targetId, isMobile, false);
+        if (isMobile) {
+          document.getElementById('mob-cam-starting').classList.add('hidden');
+          document.getElementById('mob-cam-frame').classList.remove('hidden');
+        } else {
+          document.getElementById('desk-cam-starting').classList.add('hidden');
+        }
+      } catch (err) {
+        const msg = 'Camera error: ' + (err?.message || err);
+        if (isMobile) {
+          document.getElementById('mob-cam-starting').classList.add('hidden');
+          document.getElementById('mob-cam-err-text').textContent = msg;
+          document.getElementById('mob-cam-err-box').classList.remove('hidden');
+        } else {
+          document.getElementById('desk-cam-starting').classList.add('hidden');
+          document.getElementById('desk-cam-err-text').textContent = msg;
+          document.getElementById('desk-cam-err').classList.remove('hidden');
+        }
+      }
+    }
+
+    async function flipCamera() {
+      const isMobile = window.innerWidth < 768;
+      const targetId = isMobile ? 'mobile-qr-reader' : 'desktop-qr-reader';
+      mobileFacing = mobileFacing === 'environment' ? 'user' : 'environment';
+
+      if (isMobile) {
+        document.getElementById('mob-cam-starting').classList.remove('hidden');
+        document.getElementById('mob-cam-err-box').classList.add('hidden');
+      }
+
+      try {
+        if (!availableCams.length) {
+          availableCams = await Html5Qrcode.getCameras().catch(() => []);
+        }
+        if (availableCams.length > 1) {
+          activeCamIndex = (activeCamIndex + 1) % availableCams.length;
+        }
+        await startQrStream(targetId, isMobile, true);
+        if (isMobile) {
+          document.getElementById('mob-cam-starting').classList.add('hidden');
+          document.getElementById('mob-cam-frame').classList.remove('hidden');
+        }
+      } catch (err) {
+        if (isMobile) {
+          document.getElementById('mob-cam-starting').classList.add('hidden');
+          document.getElementById('mob-cam-err-text').textContent = 'Flip error: ' + (err?.message || err);
+          document.getElementById('mob-cam-err-box').classList.remove('hidden');
+        }
+      }
+    }
+
+    function closeCamera() {
+      cameraOpen = false;
+      if (html5Qr && html5Qr.isScanning) {
+        html5Qr.stop().catch(() => {});
+      }
+      document.getElementById('mobile-cam-overlay').classList.add('hidden');
+      document.getElementById('desk-cam-active').classList.add('hidden');
+      document.getElementById('desk-cam-idle').classList.remove('hidden');
+      const btn = document.getElementById('btn-toggle-cam');
+      btn.textContent = 'Open Camera';
+      btn.className = 'bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer';
+    }
+
+    function toggleCamera() {
+      cameraOpen ? closeCamera() : openCamera();
+    }
+
+    async function handleVerify(rawPayload) {
+      const cleaned = (rawPayload || '').trim();
+      if (!cleaned || isProcessing) return;
+      isProcessing = true;
+
+      const banner = document.getElementById('scan-banner');
+      const titleEl = document.getElementById('scan-title');
+      const subEl = document.getElementById('scan-subtitle');
+      const badgeEl = document.getElementById('printable-expo-badge');
+      const invalidEl = document.getElementById('invalid-pass-card');
+      const printBtn = document.getElementById('btn-print-badge');
+
+      try {
+        const res = await api('/api/gate/verify', { payload: cleaned });
+        if (navigator.vibrate) {
+          res.status === 'VALID' ? navigator.vibrate(100) : navigator.vibrate([100, 50, 100]);
+        }
+
+        await fetchStats();
+        banner.className = `w-full max-w-md rounded-2xl px-4 py-3 flex items-center justify-between shadow-lg ${res.status === 'VALID' ? 'bg-emerald-600' : 'bg-amber-500'}`;
+        titleEl.textContent = res.status === 'VALID' ? 'VERIFIED • ALLOW ENTRY' : 'ALREADY ENTERED';
+        subEl.textContent = res.status === 'VALID' ? `Checked in at ${res.checkedInAt}` : `Previously entered at ${res.checkedInAt}`;
+        document.getElementById('scan-ratio').textContent = `In: ${stats.totalVisited}/${stats.totalRegistered}`;
+
+        document.getElementById('badge-category').textContent = res.category || 'VISITOR';
+        document.getElementById('badge-name').textContent = res.name;
+        document.getElementById('badge-company').textContent = res.company;
+
+        invalidEl.classList.add('hidden');
+        badgeEl.classList.remove('hidden');
+        printBtn.classList.remove('hidden');
+        document.getElementById('scan-result-modal').classList.remove('hidden');
+      } catch (err) {
+        if (err.status === 401) {
+          isProcessing = false;
+          dropSession();
+          return;
+        }
+        if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+        banner.className = 'w-full max-w-md rounded-2xl px-4 py-3 flex items-center justify-between shadow-lg bg-rose-600';
+        titleEl.textContent = 'INVALID PASS';
+        subEl.textContent = err.message;
+        document.getElementById('scan-ratio').textContent = `In: ${stats.totalVisited}/${stats.totalRegistered}`;
+        document.getElementById('invalid-pass-msg').textContent = err.message;
+
+        badgeEl.classList.add('hidden');
+        printBtn.classList.add('hidden');
+        invalidEl.classList.remove('hidden');
+        document.getElementById('scan-result-modal').classList.remove('hidden');
+      }
+      document.getElementById('scanner-input').value = '';
+    }
+
+    function scanNext() {
+      isProcessing = false;
+      document.getElementById('scan-result-modal').classList.add('hidden');
+      document.getElementById('scanner-input').value = '';
+      if (window.innerWidth >= 768) {
+        document.getElementById('scanner-input').focus();
+      }
+    }
+
+    document.getElementById('gate-login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('gate-login-err');
+      errEl.classList.add('hidden');
+      try {
+        const user = await api('/api/auth/gate-login', {
+          identifier: document.getElementById('gate-ident').value,
+          password: document.getElementById('gate-pass').value,
+        });
+        document.getElementById('gate-pass').value = '';
+        showGatePortal(user);
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('manual-verify-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      handleVerify(document.getElementById('scanner-input').value);
+    });
+
+    document.getElementById('btn-gate-logout').addEventListener('click', async () => {
+      closeCamera();
+      await api('/api/auth/logout').catch(() => {});
+      dropSession();
+    });
+
+    api('/api/auth/me')
+      .then((user) => {
+        if (user && (user.role === 'GATE_STAFF' || user.role === 'SUPER_ADMIN')) {
+          showGatePortal(user);
+        }
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>

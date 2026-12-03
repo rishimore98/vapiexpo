@@ -1,0 +1,18 @@
+RewriteEngine On
+
+# Block direct web access to config.php and dev_otp.log
+<FilesMatch "^(config\.php|dev_otp\.log)$">
+  Require all denied
+</FilesMatch>
+
+# Route all /api/* requests (works in root or subfolder) to api.php
+RewriteRule ^(?:.*/)?api/(.*)$ api.php [QSA,L]
+
+# Clean routes for Gate and Admin portals
+RewriteRule ^gate/?$ gate.html [L]
+RewriteRule ^admin/?$ admin.html [L]
+
+# Serve existing files/folders normally, fallback to index.html
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.html [L]

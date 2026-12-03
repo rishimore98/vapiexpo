@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Super Admin • Property Expo Vapi 2026</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="theme-portal min-h-screen bg-slate-100 text-slate-900">
+
+  <!-- 1. ADMIN 2FA LOGIN VIEW -->
+  <div id="admin-login-view" class="min-h-screen bg-[#0B1120] text-slate-900 flex flex-col justify-center px-4">
+    <div class="max-w-sm w-full mx-auto bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-2xl">
+      <div id="login-card-header" class="px-6 py-5 text-white flex items-center justify-between bg-slate-950">
+        <div>
+          <span id="login-badge-label" class="text-[11px] uppercase tracking-widest font-bold opacity-80">Vapi Expo • 2FA Security</span>
+          <h1 id="login-heading" class="text-lg font-extrabold mt-0.5">Super Admin Login</h1>
+        </div>
+        <i data-lucide="shield-check" class="w-7 h-7 text-indigo-400"></i>
+      </div>
+
+      <div class="p-6">
+        <div id="attempts-banner" class="hidden mb-4 bg-amber-50 border border-amber-200 rounded-xl p-2.5 flex items-center justify-between">
+          <span class="text-amber-900 text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600"></i>
+            <span id="attempts-text">2 of 3 attempts left</span>
+          </span>
+        </div>
+
+        <div id="step-blocked" class="hidden text-center space-y-4 py-2">
+          <div class="w-14 h-14 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto">
+            <i data-lucide="lock" class="w-7 h-7"></i>
+          </div>
+          <h3 class="text-base font-bold text-slate-900">Blocked After 3 Wrong Attempts</h3>
+          <p class="text-xs text-slate-600">Recorded in database. Locked for 15 minutes.</p>
+          <div class="bg-slate-100 rounded-2xl py-3 px-6 inline-flex flex-col items-center">
+            <span class="text-[10px] uppercase text-slate-500 font-semibold flex items-center gap-1">
+              <i data-lucide="clock" class="w-3 h-3"></i> Unlocks In
+            </span>
+            <span id="lock-timer" class="text-2xl font-mono font-black text-rose-600 mt-0.5">15:00</span>
+          </div>
+        </div>
+
+        <form id="step1-form" class="space-y-3.5">
+          <div class="relative">
+            <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+            <input id="adm-ident" type="text" required placeholder="Admin Email or Mobile" class="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+            <input id="adm-pass" type="password" required placeholder="Password" class="w-full pl-10 pr-10 py-2.5 border border-slate-300 rounded-xl text-sm text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button type="button" onclick="togglePassVis()" class="absolute right-3 top-2.5 text-slate-400 cursor-pointer">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <p id="step1-err" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 p-2.5 rounded-xl"></p>
+          <button id="btn-step1" type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl text-sm cursor-pointer">
+            Verify &amp; Send Email OTP
+          </button>
+        </form>
+
+        <form id="step2-form" class="hidden space-y-4">
+          <div class="text-center space-y-1">
+            <h3 class="font-bold text-slate-900 text-sm">Enter 6-Digit Email OTP</h3>
+            <p class="text-xs text-slate-500">Sent to <strong id="otp-masked-email"></strong></p>
+          </div>
+
+          <div id="otp-boxes" class="flex justify-center gap-1.5">
+            <input type="text" inputmode="numeric" maxlength="1" class="otp-digit w-10 h-11 text-center text-base font-mono font-bold border border-slate-300 rounded-xl text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none" />
+            <input type="text" inputmode="numeric" maxlength="1" class="otp-digit w-10 h-11 text-center text-base font-mono font-bold border border-slate-300 rounded-xl text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none" />
+            <input type="text" inputmode="numeric" maxlength="1" class="otp-digit w-10 h-11 text-center text-base font-mono font-bold border border-slate-300 rounded-xl text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none" />
+            <input type="text" inputmode="numeric" maxlength="1" class="otp-digit w-10 h-11 text-center text-base font-mono font-bold border border-slate-300 rounded-xl text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none" />
+            <input type="text" inputmode="numeric" maxlength="1" class="otp-digit w-10 h-11 text-center text-base font-mono font-bold border border-slate-300 rounded-xl text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none" />
+            <input type="text" inputmode="numeric" maxlength="1" class="otp-digit w-10 h-11 text-center text-base font-mono font-bold border border-slate-300 rounded-xl text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+
+          <p id="step2-err" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 p-2.5 rounded-xl text-center"></p>
+          <button id="btn-step2" type="submit" class="w-full bg-indigo-600 text-white font-bold py-3 rounded-xl text-sm cursor-pointer">
+            Confirm &amp; Open Dashboard
+          </button>
+          <button type="button" onclick="setAuthStep('CREDENTIALS')" class="w-full text-xs text-slate-500 flex items-center justify-center gap-1 cursor-pointer">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. ADMIN DASHBOARD VIEW -->
+  <div id="admin-dash-view" class="hidden min-h-screen bg-slate-100 text-slate-900">
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
+      <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="text-sm font-extrabold text-slate-900">Vapi Expo Admin</h1>
+            <p id="admin-display-name" class="text-[11px] text-slate-500"></p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <nav class="flex bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+            <button type="button" id="tab-DATA" onclick="switchTab('DATA')" class="px-3 py-1.5 rounded-lg bg-white text-indigo-600 shadow-xs cursor-pointer">Registrations</button>
+            <button type="button" id="tab-STAFF" onclick="switchTab('STAFF')" class="px-3 py-1.5 rounded-lg text-slate-600 cursor-pointer">Gate Staff</button>
+            <button type="button" id="tab-PASSWORD" onclick="switchTab('PASSWORD')" class="px-3 py-1.5 rounded-lg text-slate-600 cursor-pointer">Password</button>
+          </nav>
+
+          <button type="button" onclick="adminLogout()" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold flex items-center gap-1 cursor-pointer">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Logout
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+      <div class="grid grid-cols-3 gap-3 sm:gap-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
+          <span class="text-xs font-semibold text-slate-500">Registered</span>
+          <p id="kpi-reg" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
+          <span class="text-xs font-semibold text-emerald-700">Visited</span>
+          <p id="kpi-vis" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">0</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
+          <span class="text-xs font-semibold text-amber-700">Pending</span>
+          <p id="kpi-pen" class="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1">0</p>
+        </div>
+      </div>
+
+      <!-- SECTION 1: REGISTRATIONS -->
+      <section id="sec-DATA" class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h2 class="text-base font-bold text-slate-900">Attendee Master List</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="date-filter" type="date" onchange="loadRegistrations(this.value)" class="px-3 py-1.5 border border-slate-300 rounded-xl text-xs text-slate-900" />
+            <button id="btn-clear-date" type="button" onclick="clearDateFilter()" class="hidden text-xs underline text-slate-600 cursor-pointer">Clear</button>
+            <button type="button" onclick="exportExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Excel
+            </button>
+            <button type="button" onclick="exportPdf()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold px-3 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="file-text" class="w-3.5 h-3.5"></i> PDF
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs font-semibold">
+                <th class="p-3">Pass ID</th>
+                <th class="p-3">Name</th>
+                <th class="p-3">Company &amp; Role</th>
+                <th class="p-3">Category</th>
+                <th class="p-3">Mobile</th>
+                <th class="p-3">Date</th>
+                <th class="p-3">Visited</th>
+              </tr>
+            </thead>
+            <tbody id="reg-tbody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 2: STAFF MANAGEMENT -->
+      <section id="sec-STAFF" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+            <i data-lucide="user-plus" class="w-4 h-4 text-indigo-600"></i> Add Gate Staff or Admin
+          </h3>
+          <form id="create-staff-form" class="space-y-3">
+            <input id="new-staff-name" type="text" placeholder="Full Name *" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm text-slate-900" />
+            <input id="new-staff-email" type="email" placeholder="Email Address *" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm text-slate-900" />
+            <input id="new-staff-mobile" type="tel" maxlength="10" placeholder="10-Digit Mobile *" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm text-slate-900" />
+            <input id="new-staff-pass" type="password" placeholder="Password (min 8 chars) *" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm text-slate-900" />
+            <select id="new-staff-role" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm text-slate-900 bg-white">
+              <option value="GATE_STAFF">Gate Scanner Staff</option>
+              <option value="SUPER_ADMIN">Super Admin (2FA OTP)</option>
+            </select>
+            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold py-3 rounded-xl cursor-pointer">Create Account</button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-8 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 id="staff-list-title" class="font-bold text-slate-900 text-base">GATE_STAFF Accounts</h3>
+              <p class="text-xs text-slate-500">Edit details, set password directly, toggle active/inactive, or delete.</p>
+            </div>
+            <button type="button" onclick="loadStaff()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer">Refresh</button>
+          </div>
+
+          <div class="flex bg-slate-100 p-1 rounded-xl text-xs font-semibold w-fit">
+            <button type="button" id="role-btn-GATE_STAFF" onclick="switchStaffRole('GATE_STAFF')" class="px-3 py-1.5 rounded-lg bg-white text-indigo-600 shadow-xs cursor-pointer">Gate Staff</button>
+            <button type="button" id="role-btn-SUPER_ADMIN" onclick="switchStaffRole('SUPER_ADMIN')" class="px-3 py-1.5 rounded-lg text-slate-600 cursor-pointer">Super Admins</button>
+          </div>
+
+          <p id="staff-msg" class="hidden text-xs font-semibold p-2.5 rounded-xl"></p>
+
+          <form id="direct-pw-form" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <div id="direct-pw-label" class="text-xs font-bold text-amber-950 shrink-0"></div>
+            <input id="direct-pw-input" type="password" required minlength="8" placeholder="Enter new password (min 8 chars)" class="flex-1 px-3 py-2 bg-white border border-amber-300 rounded-lg text-xs text-slate-900 outline-none" />
+            <button type="submit" class="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold cursor-pointer">Set Password</button>
+            <button type="button" onclick="closeDirectPw()" class="px-3 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg text-xs font-bold cursor-pointer">Cancel</button>
+          </form>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs font-semibold">
+                  <th class="p-3">Staff Name</th>
+                  <th class="p-3">Contact</th>
+                  <th class="p-3">Status</th>
+                  <th class="p-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="staff-tbody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: OWN PASSWORD CHANGE WITH OTP -->
+      <section id="sec-PASSWORD" class="hidden max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-slate-900 text-base">Change Admin Password</h3>
+            <p class="text-xs text-slate-500">OTP will be sent to <span id="pw-admin-email"></span></p>
+          </div>
+          <button id="btn-req-pw-otp" type="button" onclick="requestPwOtp()" class="bg-slate-900 text-white text-xs font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i> Send OTP
+          </button>
+        </div>
+
+        <p id="pw-otp-banner" class="hidden text-xs text-indigo-700 bg-indigo-50 p-2.5 rounded-xl"></p>
+
+        <form id="confirm-pw-form" class="space-y-3">
+          <input id="curr-pw" type="password" placeholder="Current Password *" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm text-slate-900" />
+          <input id="new-pw" type="password" placeholder="New Password (min 8 chars) *" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm text-slate-900" />
+          <input id="conf-pw" type="password" placeholder="Confirm New Password *" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm text-slate-900" />
+          <input id="pw-otp-input" type="text" inputmode="numeric" maxlength="6" placeholder="6-Digit Email OTP *" required class="w-full px-3.5 py-2.5 text-center font-mono font-bold tracking-widest border border-slate-300 rounded-xl text-base text-slate-900" />
+          <button id="btn-update-pw" type="submit" disabled class="w-full bg-indigo-600 disabled:bg-indigo-300 text-white text-sm font-bold py-3 rounded-xl cursor-pointer">
+            Update Password
+          </button>
+        </form>
+        <p id="pw-msg" class="hidden text-xs font-semibold"></p>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    lucide.createIcons();
+
+    // Resolves API URL relative to current folder so both root (/) and subfolder (/vapi-expo-php/) work in AMPPS/XAMPP!
+    const BASE_DIR = window.location.pathname.replace(/\/(gate|admin|index\.html|gate\.html|admin\.html)?\/?$/, '');
+    const apiUrl = (path) => `${BASE_DIR}${path}`;
+
+    let adminUser = null;
+    let records = [];
+    let staffList = [];
+    let currentStaffRole = 'GATE_STAFF';
+    let editingStaffId = null;
+    let pwTargetStaff = null;
+    let lockTimerInterval = null;
+
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    async function api(path, body = null) {
+      const res = await fetch(apiUrl(path), {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        ...(body !== null ? { body: JSON.stringify(body) } : {}),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const detail = data.detail;
+        const msg = typeof detail === 'object' ? detail.message : (detail || 'Request failed');
+        const err = new Error(msg);
+        err.status = res.status;
+        err.meta = typeof detail === 'object' ? detail : data;
+        throw err;
+      }
+      return data;
+    }
+
+    function togglePassVis() {
+      const inp = document.getElementById('adm-pass');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    function setAuthStep(step, lockSecs = 900) {
+      document.getElementById('step1-form').classList.toggle('hidden', step !== 'CREDENTIALS');
+      document.getElementById('step2-form').classList.toggle('hidden', step !== 'OTP');
+      document.getElementById('step-blocked').classList.toggle('hidden', step !== 'BLOCKED');
+
+      const hdr = document.getElementById('login-card-header');
+      hdr.className = `px-6 py-5 text-white flex items-center justify-between ${step === 'BLOCKED' ? 'bg-rose-700' : 'bg-slate-950'}`;
+      document.getElementById('login-badge-label').textContent = step === 'BLOCKED' ? 'DB Lockout Active' : 'Vapi Expo • 2FA Security';
+      document.getElementById('login-heading').textContent = step === 'BLOCKED' ? 'Admin Blocked' : 'Super Admin Login';
+
+      if (step === 'BLOCKED') {
+        document.getElementById('attempts-banner').classList.add('hidden');
+        clearInterval(lockTimerInterval);
+        const endsAt = Date.now() + lockSecs * 1000;
+        const tick = () => {
+          const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+          const m = String(Math.floor(left / 60)).padStart(2, '0');
+          const s = String(left % 60).padStart(2, '0');
+          document.getElementById('lock-timer').textContent = `${m}:${s}`;
+          if (left <= 0) {
+            clearInterval(lockTimerInterval);
+            setAuthStep('CREDENTIALS');
+          }
+        };
+        tick();
+        lockTimerInterval = setInterval(tick, 1000);
+      }
+    }
+
+    function handleAuthErr(err, errElId) {
+      if (err.status === 423 || err.meta?.code === 'ACCOUNT_BLOCKED') {
+        setAuthStep('BLOCKED', err.meta?.retryAfterSeconds || 900);
+        return;
+      }
+      if (typeof err.meta?.attemptsLeft === 'number' && err.meta.attemptsLeft < 3) {
+        document.getElementById('attempts-text').textContent = `${err.meta.attemptsLeft} of 3 attempts left`;
+        document.getElementById('attempts-banner').classList.remove('hidden');
+      }
+      const el = document.getElementById(errElId);
+      el.textContent = err.message;
+      el.classList.remove('hidden');
+    }
+
+    const otpInputs = Array.from(document.querySelectorAll('.otp-digit'));
+    otpInputs.forEach((inp, idx) => {
+      inp.addEventListener('input', (e) => {
+        const val = e.target.value.replace(/\D/g, '');
+        e.target.value = val.slice(-1);
+        if (val && idx < 5) otpInputs[idx + 1].focus();
+      });
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !inp.value && idx > 0) otpInputs[idx - 1].focus();
+      });
+      inp.addEventListener('paste', (e) => {
+        const digits = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+        if (!digits) return;
+        e.preventDefault();
+        otpInputs.forEach((box, i) => (box.value = digits[i] || ''));
+        otpInputs[Math.min(digits.length, 5)].focus();
+      });
+    });
+
+    document.getElementById('step1-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      document.getElementById('step1-err').classList.add('hidden');
+      const btn = document.getElementById('btn-step1');
+      btn.disabled = true;
+      btn.textContent = 'Verifying...';
+      try {
+        const res = await api('/api/auth/admin/step1', {
+          identifier: document.getElementById('adm-ident').value,
+          password: document.getElementById('adm-pass').value,
+        });
+        document.getElementById('adm-pass').value = '';
+        document.getElementById('otp-masked-email').textContent = res.maskedEmail;
+        otpInputs.forEach((b) => (b.value = ''));
+        setAuthStep('OTP');
+        otpInputs[0].focus();
+      } catch (err) {
+        handleAuthErr(err, 'step1-err');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Verify & Send Email OTP';
+      }
+    });
+
+    document.getElementById('step2-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      document.getElementById('step2-err').classList.add('hidden');
+      const code = otpInputs.map((b) => b.value).join('');
+      if (code.length !== 6) {
+        const el = document.getElementById('step2-err');
+        el.textContent = 'Enter all 6 digits of the Email OTP.';
+        el.classList.remove('hidden');
+        return;
+      }
+      const btn = document.getElementById('btn-step2');
+      btn.disabled = true;
+      btn.textContent = 'Checking OTP...';
+      try {
+        const user = await api('/api/auth/admin/step2', {
+          identifier: document.getElementById('adm-ident').value,
+          otp: code,
+        });
+        openAdminDashboard(user);
+      } catch (err) {
+        handleAuthErr(err, 'step2-err');
+        otpInputs.forEach((b) => (b.value = ''));
+        otpInputs[0].focus();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Confirm & Open Dashboard';
+      }
+    });
+
+    function openAdminDashboard(user) {
+      adminUser = user;
+      document.getElementById('admin-display-name').textContent = user.name;
+      document.getElementById('pw-admin-email').textContent = user.email || '';
+      document.getElementById('admin-login-view').classList.add('hidden');
+      document.getElementById('admin-dash-view').classList.remove('hidden');
+      loadRegistrations('');
+      loadStaff();
+    }
+
+    async function adminLogout() {
+      await api('/api/auth/logout').catch(() => {});
+      adminUser = null;
+      document.getElementById('admin-dash-view').classList.add('hidden');
+      document.getElementById('admin-login-view').classList.remove('hidden');
+      setAuthStep('CREDENTIALS');
+    }
+
+    function switchTab(tab) {
+      ['DATA', 'STAFF', 'PASSWORD'].forEach((t) => {
+        document.getElementById('sec-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tab-' + t);
+        btn.className = t === tab
+          ? 'px-3 py-1.5 rounded-lg bg-white text-indigo-600 shadow-xs cursor-pointer'
+          : 'px-3 py-1.5 rounded-lg text-slate-600 cursor-pointer';
+      });
+      if (tab === 'STAFF') loadStaff();
+    }
+
+    async function loadRegistrations(regDate = '') {
+      document.getElementById('btn-clear-date').classList.toggle('hidden', !regDate);
+      try {
+        records = await api('/api/admin/registrations', { reg_date: regDate });
+        const visited = records.filter((r) => r.checkedIn).length;
+        document.getElementById('kpi-reg').textContent = records.length;
+        document.getElementById('kpi-vis').textContent = visited;
+        document.getElementById('kpi-pen').textContent = records.length - visited;
+
+        const tbody = document.getElementById('reg-tbody');
+        if (records.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="p-8 text-center text-slate-400 text-xs">No registrations found.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = records.map((r) => `
+          <tr class="hover:bg-slate-50">
+            <td class="p-3 font-mono text-xs font-bold text-indigo-600">${esc(r.passCode)}</td>
+            <td class="p-3 font-semibold text-slate-900">${esc(r.name)}</td>
+            <td class="p-3 text-slate-600">${esc(r.company)} (${esc(r.designation)})</td>
+            <td class="p-3">${esc(r.category)}</td>
+            <td class="p-3">+91 ${esc(r.mobile)}</td>
+            <td class="p-3 text-xs text-slate-500">${esc(r.registeredAt)}</td>
+            <td class="p-3">
+              ${r.checkedIn
+                ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Yes (${esc(r.checkedInAt)})</span>`
+                : `<span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">No</span>`}
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        if (err.status === 401) adminLogout();
+      }
+    }
+
+    function clearDateFilter() {
+      document.getElementById('date-filter').value = '';
+      loadRegistrations('');
+    }
+
+    function exportExcel() {
+      const dateFilter = document.getElementById('date-filter').value || 'All';
+      const rows = records.map((r, i) => ({
+        'Sr No': i + 1, 'Pass ID': r.passCode, Name: r.name, Company: r.company,
+        Designation: r.designation, Category: r.category, Mobile: r.mobile,
+        Email: r.email || 'N/A', 'Registered Date': r.registeredAt,
+        Visited: r.checkedIn ? 'Yes' : 'No', 'Check-In Time': r.checkedInAt || '-',
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Vapi_Expo_Data');
+      XLSX.writeFile(wb, `Vapi_Expo_Registrations_${dateFilter}.xlsx`);
+    }
+
+    function exportPdf() {
+      const dateFilter = document.getElementById('date-filter').value || 'All';
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.text(`Property Expo Vapi 2026 - Registrations (${dateFilter})`, 14, 15);
+      doc.autoTable({
+        startY: 22,
+        head: [['Pass ID', 'Name', 'Company', 'Category', 'Mobile', 'Date', 'Visited']],
+        body: records.map((r) => [r.passCode, r.name, r.company, r.category, r.mobile, r.registeredAt, r.checkedIn ? 'Yes' : 'No']),
+      });
+      doc.save(`Vapi_Expo_Registrations_${dateFilter}.pdf`);
+    }
+
+    function showStaffMsg(type, text) {
+      const el = document.getElementById('staff-msg');
+      el.textContent = text;
+      el.className = `text-xs font-semibold p-2.5 rounded-xl ${type === 'error' ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`;
+      el.classList.remove('hidden');
+    }
+
+    function switchStaffRole(role) {
+      currentStaffRole = role;
+      editingStaffId = null;
+      closeDirectPw();
+      document.getElementById('staff-list-title').textContent = `${role} Accounts`;
+      ['GATE_STAFF', 'SUPER_ADMIN'].forEach((r) => {
+        document.getElementById('role-btn-' + r).className = r === role
+          ? 'px-3 py-1.5 rounded-lg bg-white text-indigo-600 shadow-xs cursor-pointer'
+          : 'px-3 py-1.5 rounded-lg text-slate-600 cursor-pointer';
+      });
+      loadStaff();
+    }
+
+    async function loadStaff() {
+      try {
+        const res = await api('/api/admin/users/list', { role: currentStaffRole });
+        staffList = res.users || [];
+        renderStaffTable();
+      } catch (err) {
+        if (err.status === 401) adminLogout();
+      }
+    }
+
+    function renderStaffTable() {
+      const tbody = document.getElementById('staff-tbody');
+      if (staffList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="p-8 text-center text-slate-400 text-xs">No ${esc(currentStaffRole)} accounts found.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = staffList.map((s) => {
+        const isEd = editingStaffId === s.id;
+        return `
+          <tr class="hover:bg-slate-50 align-middle">
+            <td class="p-3">
+              ${isEd
+                ? `<input id="ed-name-${s.id}" type="text" value="${esc(s.full_name)}" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs text-slate-900" />`
+                : `<span class="font-semibold text-slate-900">${esc(s.full_name)}</span>`}
+            </td>
+            <td class="p-3 text-xs text-slate-600 space-y-1">
+              ${isEd
+                ? `<input id="ed-email-${s.id}" type="email" value="${esc(s.email)}" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg text-xs text-slate-900 mb-1" />
+                   <input id="ed-mobile-${s.id}" type="tel" maxlength="10" value="${esc(s.mobile)}" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg text-xs text-slate-900" />`
+                : `<div>${esc(s.email)}</div><div class="text-slate-500">+91 ${esc(s.mobile)}</div>`}
+            </td>
+            <td class="p-3">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${s.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}">
+                ${s.is_active ? 'Active' : 'Inactive'}
+              </span>
+            </td>
+            <td class="p-3">
+              <div class="flex flex-wrap justify-end gap-1.5">
+                ${isEd
+                  ? `<button type="button" onclick="saveEditStaff(${s.id})" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold cursor-pointer">Save</button>
+                     <button type="button" onclick="editingStaffId=null;renderStaffTable()" class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">Cancel</button>`
+                  : `<button type="button" onclick="editingStaffId=${s.id};renderStaffTable()" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold cursor-pointer">Edit</button>
+                     <button type="button" onclick="openDirectPw(${s.id})" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 text-xs font-bold cursor-pointer">Password</button>
+                     <button type="button" onclick="toggleStaffActive(${s.id}, ${!s.is_active})" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-bold cursor-pointer">${s.is_active ? 'Make Inactive' : 'Make Active'}</button>
+                     <button type="button" onclick="deleteStaff(${s.id})" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold cursor-pointer">Delete</button>`}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('create-staff-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        full_name: document.getElementById('new-staff-name').value,
+        email: document.getElementById('new-staff-email').value,
+        mobile: document.getElementById('new-staff-mobile').value,
+        password: document.getElementById('new-staff-pass').value,
+        role: document.getElementById('new-staff-role').value,
+      };
+      try {
+        const res = await api('/api/admin/users', payload);
+        showStaffMsg('success', res.message);
+        e.target.reset();
+        switchStaffRole(payload.role);
+      } catch (err) {
+        showStaffMsg('error', err.message);
+      }
+    });
+
+    async function saveEditStaff(id) {
+      try {
+        await api('/api/admin/users/update', {
+          id,
+          role: currentStaffRole,
+          full_name: document.getElementById('ed-name-' + id).value,
+          email: document.getElementById('ed-email-' + id).value,
+          mobile: document.getElementById('ed-mobile-' + id).value,
+        });
+        editingStaffId = null;
+        showStaffMsg('success', 'Staff details updated.');
+        loadStaff();
+      } catch (err) {
+        showStaffMsg('error', err.message);
+      }
+    }
+
+    function openDirectPw(id) {
+      pwTargetStaff = staffList.find((x) => x.id === id);
+      if (!pwTargetStaff) return;
+      document.getElementById('direct-pw-label').textContent = `New password for ${pwTargetStaff.full_name}:`;
+      document.getElementById('direct-pw-input').value = '';
+      document.getElementById('direct-pw-form').classList.remove('hidden');
+    }
+
+    function closeDirectPw() {
+      pwTargetStaff = null;
+      document.getElementById('direct-pw-form').classList.add('hidden');
+    }
+
+    document.getElementById('direct-pw-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!pwTargetStaff) return;
+      try {
+        await api('/api/admin/users/set-password', {
+          id: pwTargetStaff.id,
+          role: currentStaffRole,
+          password: document.getElementById('direct-pw-input').value,
+        });
+        showStaffMsg('success', `Password updated for ${pwTargetStaff.full_name}.`);
+        closeDirectPw();
+      } catch (err) {
+        showStaffMsg('error', err.message);
+      }
+    });
+
+    async function toggleStaffActive(id, nextActive) {
+      try {
+        await api('/api/admin/users/update', { id, role: currentStaffRole, is_active: nextActive });
+        showStaffMsg('success', `Account marked as ${nextActive ? 'Active' : 'Inactive'}.`);
+        loadStaff();
+      } catch (err) {
+        showStaffMsg('error', err.message);
+      }
+    }
+
+    async function deleteStaff(id) {
+      const target = staffList.find((x) => x.id === id);
+      if (!confirm(`Permanently delete ${target?.full_name || 'this user'}? This cannot be undone.`)) return;
+      try {
+        await api('/api/admin/users/delete', { id, role: currentStaffRole });
+        showStaffMsg('success', 'Account deleted.');
+        loadStaff();
+      } catch (err) {
+        showStaffMsg('error', err.message);
+      }
+    }
+
+    async function requestPwOtp() {
+      const btn = document.getElementById('btn-req-pw-otp');
+      btn.disabled = true;
+      try {
+        const res = await api('/api/admin/password/request-otp');
+        const banner = document.getElementById('pw-otp-banner');
+        banner.innerHTML = `OTP sent to <strong>${esc(res.maskedEmail)}</strong>.`;
+        banner.classList.remove('hidden');
+        document.getElementById('btn-update-pw').disabled = false;
+        btn.textContent = 'Resend';
+      } catch (err) {
+        const msg = document.getElementById('pw-msg');
+        msg.textContent = err.message;
+        msg.className = 'text-xs font-semibold text-rose-600';
+        msg.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById('confirm-pw-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('pw-msg');
+      const newPw = document.getElementById('new-pw').value;
+      const confPw = document.getElementById('conf-pw').value;
+      if (newPw !== confPw) {
+        msg.textContent = 'Passwords do not match.';
+        msg.className = 'text-xs font-semibold text-rose-600';
+        msg.classList.remove('hidden');
+        return;
+      }
+      try {
+        const res = await api('/api/admin/password/confirm', {
+          current_password: document.getElementById('curr-pw').value,
+          new_password: newPw,
+          otp: document.getElementById('pw-otp-input').value,
+        });
+        msg.textContent = res.message;
+        msg.className = 'text-xs font-semibold text-emerald-600';
+        msg.classList.remove('hidden');
+        setTimeout(adminLogout, 1500);
+      } catch (err) {
+        msg.textContent = err.message;
+        msg.className = 'text-xs font-semibold text-rose-600';
+        msg.classList.remove('hidden');
+        if (err.status === 423) setTimeout(adminLogout, 1200);
+      }
+    });
+
+    api('/api/auth/me')
+      .then((user) => {
+        if (user && user.role === 'SUPER_ADMIN') openAdminDashboard(user);
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>
